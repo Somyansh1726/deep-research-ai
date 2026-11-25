@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "openai>=3.58.0",
+    "pydantic>=2.14.4",
 ]
 
 [project.scripts]
@@ -17,3 +18,8 @@ deep-research-ai = "deep_research_ai:main"
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
