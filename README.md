@@ -1,37 +1,38 @@
 
 # Deep Research AI
 
-An experimental agentic AI research assistant built with Python
-and locally hosted language models.
+A local-first multi-agent research assistant built with Python,
+Ollama, Qwen and Tavily.
 
-## Current Progress
+## Current Features
 
-This repository currently contains an early tool-calling prototype.
+- Local LLM integration through Ollama.
+- Structured research planning with Pydantic.
+- Three distinct research queries per research task.
+- Tavily web search integration.
+- Validated webpage search results.
+- Research orchestration connecting planning and search.
+- Automated tests using pytest.
 
-The prototype demonstrates:
+## Architecture
 
-- Connecting Ollama through its OpenAI-compatible API.
-- Running Qwen 2.5 1.5B locally.
-- Defining Python functions as AI tools.
-- Generating structured function-call requests.
-- Executing Python tools based on model requests.
-- Returning tool results to the model for a final response.
+1. Planner Agent generates research queries.
+2. Tavily retrieves relevant webpages.
+3. Research Manager coordinates the workflow.
+4. Search results are grouped for report generation.
 
-## Technology
+## Technology Stack
 
 - Python 3.12
 - Ollama
 - Qwen 2.5 1.5B
 - OpenAI Python SDK
+- Pydantic
+- Tavily Python SDK
+- pytest
 - uv
 
-## Run Locally
-
-Download the model:
-
-```powershell
-ollama pull qwen2.5:1.5b
-```
+## Setup
 
 Install dependencies:
 
@@ -39,25 +40,44 @@ Install dependencies:
 uv sync
 ```
 
-Run the prototype:
+Install and run the local model:
 
 ```powershell
-uv run python prototype/tool_call_demo.py
+ollama pull qwen2.5:1.5b
+ollama run qwen2.5:1.5b
 ```
 
-Make sure Ollama is running in another terminal.
+Create a `.env` file in the project root:
 
-## Planned Development
+```text
+TAVILY_API_KEY=your_tavily_api_key
+```
 
-- Structured research planning.
-- Web search integration.
-- Parallel research agents.
-- Report generation.
+Keep `.env` private. Never commit API keys.
+
+## Run the Application
+
+Run the research workflow:
+
+```powershell
+uv run python -m deep_research_ai.research
+```
+
+Run automated tests:
+
+```powershell
+uv run pytest -v
+```
+
+## Development Roadmap
+
+- Parallel search execution using asyncio.
+- Writer Agent and structured reports.
+- Research history and report export.
 - Gradio interface.
-- Automated testing.
+- Improved error handling and automated testing.
 
 ## Project Status
 
-Early development. This is not yet a complete
-multi-agent research application.
-
+Early development. The Planner-to-Search workflow is being
+developed before implementing report generation.
