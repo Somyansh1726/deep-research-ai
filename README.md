@@ -13,6 +13,13 @@ Ollama, Qwen and Tavily.
 - Validated webpage search results.
 - Research orchestration connecting planning and search.
 - Automated tests using pytest.
+- Asynchronous Tavily web searches using AsyncTavilyClient.
+- Concurrent execution using asyncio.gather().
+- Per-search error handling.
+- Preservation of successful results when individual searches fail.
+- Search result ordering preserved.
+- Execution time measurement.
+- Automated concurrency and failure-handling tests.
 
 ## Architecture
 

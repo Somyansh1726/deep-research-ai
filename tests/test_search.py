@@ -1,3 +1,45 @@
+import asyncio
+from unittest.mock import AsyncMock, Mock
+
+from deep_research_ai.search import search_web_async
+
+def test_async_search_returns_validated_results():
+    client = Mock()
+    client.search = AsyncMock(
+        return_value={
+            "results": [
+                {
+                    "title": "Async Research Result",
+                    "url": "https://example.com/async",
+                    "content": "An example asynchronous search result.",
+                    "score": 0.91,
+                }
+            ]
+        }
+    )
+
+    results = asyncio.run(
+        search_web_async(
+            "async AI research",
+            client=client,
+        )
+    )
+
+    assert len(results) == 1
+    assert results[0].title == "Async Research Result"
+    client.search.assert_awaited_once()
+
+
+def test_async_search_rejects_empty_query():
+    client = Mock()
+    client.search = AsyncMock()
+
+    with pytest.raises(ValueError):
+        asyncio.run(
+            search_web_async("", client=client)
+        )
+
+    client.search.assert_not_awaited()
 
 from unittest.mock import Mock
 

@@ -1,4 +1,7 @@
 
+import asyncio
+import time
+
 import pytest
 
 from deep_research_ai.planner import (
@@ -22,7 +25,7 @@ def make_plan():
             ),
             WebSearchItem(
                 query="agentic AI limitations",
-                reason="Understand risks and technical limitations.",
+                reason="Understand risks and limitations.",
             ),
         ]
     )
@@ -41,13 +44,12 @@ def test_execute_searches_for_every_planned_query():
     plan = make_plan()
     executed_queries = []
 
-    def fake_search(query):
+    async def fake_search(query):
         executed_queries.append(query)
         return [make_result(query)]
 
-    batches = execute_search_plan(
-        plan,
-        search_function=fake_search,
+    batches = asyncio.run(
+        execute_search_plan(plan, search_function=fake_search)
     )
 
     assert executed_queries == [
@@ -55,17 +57,17 @@ def test_execute_searches_for_every_planned_query():
     ]
 
     assert len(batches) == 3
-
-    for batch in batches:
-        assert len(batch.results) == 1
+    assert all(len(batch.results) == 1 for batch in batches)
 
 
 def test_execute_search_preserves_query_reasons():
     plan = make_plan()
 
-    batches = execute_search_plan(
-        plan,
-        search_function=lambda query: [],
+    async def fake_search(query):
+        return []
+
+    batches = asyncio.run(
+        execute_search_plan(plan, search_function=fake_search)
     )
 
     for original, batch in zip(plan.searches, batches):
@@ -76,24 +78,90 @@ def test_execute_search_preserves_query_reasons():
 def test_execute_search_handles_empty_results():
     plan = make_plan()
 
-    batches = execute_search_plan(
-        plan,
-        search_function=lambda query: [],
+    async def fake_search(query):
+        return []
+
+    batches = asyncio.run(
+        execute_search_plan(plan, search_function=fake_search)
     )
 
     assert len(batches) == 3
     assert all(batch.results == [] for batch in batches)
+    assert all(batch.error is None for batch in batches)
 
 
-def test_execute_search_propagates_search_errors():
+def test_execute_search_keeps_successes_when_one_search_fails():
     plan = make_plan()
 
-    def failing_search(query):
-        raise RuntimeError("Simulated search failure")
+    async def fake_search(query):
+        if "productivity" in query:
+            raise RuntimeError("Simulated search failure")
 
-    with pytest.raises(RuntimeError, match="Simulated search failure"):
-        execute_search_plan(
-            plan,
-            search_function=failing_search,
+        return [make_result(query)]
+
+    batches = asyncio.run(
+        execute_search_plan(plan, search_function=fake_search)
+    )
+
+    assert len(batches) == 3
+
+    successful_batches = [
+        batch for batch in batches if batch.error is None
+    ]
+
+    failed_batches = [
+        batch for batch in batches if batch.error is not None
+    ]
+
+    assert len(successful_batches) == 2
+    assert len(failed_batches) == 1
+    assert "Simulated search failure" in failed_batches[0].error
+
+
+def test_searches_run_concurrently():
+    plan = make_plan()
+
+    active_searches = 0
+    maximum_active_searches = 0
+
+    async def fake_search(query):
+        nonlocal active_searches, maximum_active_searches
+
+        active_searches += 1
+        maximum_active_searches = max(
+            maximum_active_searches,
+            active_searches,
         )
 
+        await asyncio.sleep(0.05)
+
+        active_searches -= 1
+
+        return [make_result(query)]
+
+    batches = asyncio.run(
+        execute_search_plan(plan, search_function=fake_search)
+    )
+
+    assert len(batches) == 3
+    assert maximum_active_searches == 3
+
+
+def test_searches_preserve_original_plan_order():
+    plan = make_plan()
+
+    async def fake_search(query):
+        # Make earlier searches slower than later ones.
+        delay = 0.09 if "applications" in query else 0.01
+        await asyncio.sleep(delay)
+        return [make_result(query)]
+
+    batches = asyncio.run(
+        execute_search_plan(plan, search_function=fake_search)
+    )
+
+    assert [
+        batch.search.query for batch in batches
+    ] == [
+        item.query for item in plan.searches
+    ]
